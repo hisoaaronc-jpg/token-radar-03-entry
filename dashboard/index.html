@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Launch Radar</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <div>
+      <h1>Token Launch Radar</h1>
+      <p class="tagline">Protocols whose token does not exist yet, ranked by the implied value of the token they have not launched.</p>
+    </div>
+    <dl class="stats" id="stats"></dl>
+  </div>
+</header>
+
+<section class="controls">
+  <label class="control grow">
+    <span>Search</span>
+    <input id="q" type="search" placeholder="Protocol name or slug">
+  </label>
+  <label class="control">
+    <span>Category</span>
+    <select id="cat"><option value="">All categories</option></select>
+  </label>
+  <label class="control">
+    <span>Chain</span>
+    <select id="chain"><option value="">All chains</option></select>
+  </label>
+  <label class="control check">
+    <input id="watch" type="checkbox">
+    <span>Watchlist only</span>
+  </label>
+</section>
+
+<main>
+  <table class="board" id="board">
+    <thead>
+      <tr>
+        <th class="num">#</th>
+        <th>Protocol</th>
+        <th>Category</th>
+        <th class="num">TVL</th>
+        <th class="num">7d</th>
+        <th class="num">Implied value</th>
+        <th class="num">Score</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="empty" id="empty" hidden>No protocol matches the current filters.</p>
+
+  <article class="detail" id="detail" hidden></article>
+</main>
+
+<footer>
+  <p>Implied value = TVL &times; category multiple (the median market-cap/TVL of the snapshot's token-bearing protocols in the category, shrunk toward the global median) &times; momentum factor (7-day TVL change) &times; maturity factor (days tracked). Every row's detail view shows the factors behind its number and a farm plan. Snapshot data: <span id="source"></span>.</p>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
