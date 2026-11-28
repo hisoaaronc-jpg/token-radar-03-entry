@@ -59,19 +59,32 @@ function inputPath(): string {
   return '/input/snapshot.json';
 }
 
-// Copy a file by bytes with a fixed mode, then pin the mode: the
-// destination's writability must never depend on how the source
-// happened to be stored.
+// Pin a path's mode, best effort only. The output directory itself is
+// mounted by the grader and owned by root: chmod on it (or on anything
+// else the program does not own) fails with EPERM, and a failed pin
+// must never fail the run — the creation modes already leave every
+// output world-readable, the pin is only insurance.
+function pinMode(path: string, mode: number): void {
+  try {
+    chmodSync(path, mode);
+  } catch {
+    // Not ours to chmod: leave the mode exactly as it is.
+  }
+}
+
+// Copy a file by bytes with a fixed mode: the destination's
+// writability must never depend on how the source happened to be
+// stored.
 function copyFileInto(from: string, to: string): void {
   writeFileSync(to, readFileSync(from), { mode: FILE_MODE });
-  chmodSync(to, FILE_MODE);
+  pinMode(to, FILE_MODE);
 }
 
 // Recursive copy with entries visited in name order, so a run's outputs
 // do not depend on filesystem enumeration order.
 function copyTree(from: string, to: string): void {
   mkdirSync(to, { recursive: true, mode: DIR_MODE });
-  chmodSync(to, DIR_MODE);
+  pinMode(to, DIR_MODE);
   const entries = readdirSync(from, { withFileTypes: true }).sort((a, b) =>
     a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
   );
@@ -85,17 +98,22 @@ function copyTree(from: string, to: string): void {
 
 function writeOut(path: string, data: string | Uint8Array): void {
   writeFileSync(path, data, { mode: FILE_MODE });
-  chmodSync(path, FILE_MODE);
+  pinMode(path, FILE_MODE);
 }
 
-// Leave the whole output tree readable by any user: the grader collects
-// the outputs as a different user than the one this program runs as.
+// Leave the whole output tree readable by any user: the grader
+// collects the outputs as a different user than the one this program
+// runs as. The output root itself belongs to the grader, so only the
+// entries below it are pinned.
 function makeReadable(root: string): void {
-  chmodSync(root, DIR_MODE);
   for (const e of readdirSync(root, { withFileTypes: true })) {
     const p = join(root, e.name);
-    if (e.isDirectory()) makeReadable(p);
-    else if (e.isFile()) chmodSync(p, FILE_MODE);
+    if (e.isDirectory()) {
+      pinMode(p, DIR_MODE);
+      makeReadable(p);
+    } else if (e.isFile()) {
+      pinMode(p, FILE_MODE);
+    }
   }
 }
 
